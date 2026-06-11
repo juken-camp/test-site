@@ -241,6 +241,21 @@ body{
   text-decoration:none; color:var(--ink); box-shadow:0 3px 10px rgba(40,30,90,.12);}
 #fallback a b{font-size:13px;} #fallback a span{display:block; font-size:10.5px; color:#8d83a6; margin-top:2px;}
 
+/* 移動スティック＆高度ボタン＆グレイン */
+#grain{position:absolute; inset:-20px; z-index:4; pointer-events:none; opacity:.05; mix-blend-mode:overlay;}
+#joy{position:absolute; left:16px; bottom:calc(118px + env(safe-area-inset-bottom)); width:104px; height:104px;
+  border-radius:50%; background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.35);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:6;}
+#joyNub{position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px;
+  border-radius:50%; background:rgba(255,255,255,.85); box-shadow:0 4px 14px rgba(30,20,70,.35);
+  transition:transform .05s linear;}
+#altBtns{position:absolute; right:16px; bottom:calc(118px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:10px; z-index:6;}
+#altBtns button{width:52px; height:52px; border-radius:50%; border:1.5px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.12); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  font-size:20px; color:#fff; cursor:pointer;}
+#altBtns button:active{background:rgba(255,255,255,.4); transform:scale(.94);}
+
 /* photo mode */
 #ui, #hint, #toast{transition:opacity .35s;}
 body.photo #ui, body.photo #hint, body.photo #toast{opacity:0 !important; pointer-events:none !important;}
@@ -268,6 +283,7 @@ body.photo #pmark{opacity:.95;}
 
 <div id="stage"></div>
 <div id="vignette"></div>
+<div id="grain"></div>
 
 <!-- loading -->
 <div id="load">
@@ -281,7 +297,7 @@ body.photo #pmark{opacity:.95;}
 <div id="ui">
   <div class="topbar">
     <div class="logo" id="logoBtn">
-      <div class="t">JUKEN GAME <span class="park">PARK</span></div>
+      <div class="t">JUKEN GAME</div>
       <div class="s">塾の先生がつくった受験生のクイズと教養</div>
     </div>
     <div class="topbtns">
@@ -304,17 +320,19 @@ body.photo #pmark{opacity:.95;}
       <button class="go" id="cGo">入場する</button>
     </div>
     <div id="chips"></div>
+    <div id="joy"><div id="joyNub"></div></div>
+    <div id="altBtns"><button id="upBtn" aria-label="上昇">⬆️</button><button id="dnBtn" aria-label="下降">⬇️</button></div>
   </div>
 </div>
 
 <div id="toast"></div>
-<div id="hint">ドラッグで<b>おさんぽ</b>・ピンチで<b>ズーム</b>・建物を<b>タップ</b>！</div>
+<div id="hint">左スティックで<b>移動</b>・ドラッグで<b>見回し</b>・建物を<b>タップ</b>！</div>
 
 <!-- menu modal -->
 <div id="modalWrap">
   <div id="modal">
     <button id="mClose">✕</button>
-    <h3>🎪 JUKEN GAME PARK へようこそ</h3>
+    <h3>🎪 JUKEN GAME へようこそ</h3>
     <p class="lead">ここは、学びがアトラクションになった夢の国。気になる建物をタップして、いろんな世界へ出かけよう！夜にくると…花火があがるかも🎆</p>
     <a class="mrow" href="https://youtube.com/playlist?list=PL1P0nCeumQbSVfu2lN7GvHEv6UZv0_5zS&si=8wVvTk9AJ2T-Kd_J" target="_blank" rel="noopener">
       <span class="me">🎵</span><span class="mtx">受験ソングをきく<small>JUKEN CAMP のオリジナル曲</small></span><span>›</span>
@@ -344,15 +362,24 @@ info@juken-camp.online</div>
   </div>
 </div>
 
-<div id="pmark">🏰 JUKEN GAME PARK</div>
+<div id="pmark">🏰 JUKEN GAME</div>
 
 <div id="fallback"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 'use strict';
 /* =========================================================
-   JUKEN GAME PARK ― 空に浮かぶ学びの王国
+   JUKEN GAME ― 空に浮かぶ学びの王国
    1ファイル / Three.js r128 / スマホ最適化
    ========================================================= */
 
@@ -467,6 +494,8 @@ function initGL(){
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   $('stage').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
@@ -483,8 +512,14 @@ function initLights(){
   hemiLight = new THREE.HemisphereLight(0xbfe3ff, 0x7ea268, 0.9);
   dirLight  = new THREE.DirectionalLight(0xffffff, 1.1);
   dirLight.position.set(60, 90, 70);
+  dirLight.castShadow=true;
+  dirLight.shadow.mapSize.set(2048,2048);
+  const sc=dirLight.shadow.camera;
+  sc.left=-150; sc.right=150; sc.top=150; sc.bottom=-150; sc.near=20; sc.far=720;
+  dirLight.shadow.bias=-0.0004;
+  dirLight.shadow.normalBias=0.7;
   ambLight  = new THREE.AmbientLight(0xffffff, 0.42);
-  scene.add(hemiLight, dirLight, ambLight);
+  scene.add(hemiLight, dirLight, dirLight.target, ambLight);
 }
 
 /* ---------- 空シェーダー（3層グラデ＋太陽/月の光輪） ---------- */
@@ -769,6 +804,13 @@ function applyTime(dt){
 
   celestial(state.simHour);
 
+  // 影の向き＝太陽（夜は月）
+  const _lum=(_sunDir.y>0.02)?_sunDir:_moonDir;
+  dirLight.position.set(_lum.x*330, Math.max(_lum.y,0.08)*330, _lum.z*330);
+  dirLight.target.position.set(0,0,0);
+  if(bloomPass) bloomPass.strength=0.16+CUR.neon*0.5;
+  maybeUpdateEnv();
+
   // 空・天体
   skyMat.uniforms.cTop.value.copy(CUR.sTop);
   skyMat.uniforms.cMid.value.copy(CUR.sMid);
@@ -832,20 +874,33 @@ function applyGlow(lampF, neonF){
 const FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Apple Color Emoji","Segoe UI Emoji",sans-serif';
 const MATC={}, GEOC={};
 
-function M(hex,o){            // Lambert（キャッシュつき）
-  if(!o){ const k='L'+hex; return MATC[k]||(MATC[k]=new THREE.MeshLambertMaterial({color:hex})); }
-  const m=new THREE.MeshLambertMaterial({color:hex});
+function mkStd(hex,o){
+  const col=new THREE.Color(hex);
+  if(o.sat!==false){                    // 彩度をすこし抜いて現実の塗装に寄せる
+    const l=col.r*0.299+col.g*0.587+col.b*0.114;
+    col.lerp(new THREE.Color(l,l,l), 0.3);
+  }
+  const m=new THREE.MeshStandardMaterial({color:col,
+    roughness:o.rough!=null?o.rough:0.86,
+    metalness:o.metal!=null?o.metal:0.03});
+  m.envMapIntensity=o.env!=null?o.env:0.9;
   if(o.e!=null){ m.emissive=new THREE.Color(o.e); m.emissiveIntensity=o.ei!=null?o.ei:1; }
   if(o.tr){ m.transparent=true; m.opacity=o.op!=null?o.op:.5; }
   if(o.side) m.side=o.side;
   if(o.map) m.map=o.map;
+  if(o.bump){ m.bumpMap=o.bump; m.bumpScale=o.bs!=null?o.bs:0.12; }
   if(o.fog===false) m.fog=false;
   return m;
 }
+function M(hex,o){            // PBR Standard（キャッシュつき）
+  if(!o){ const k='S'+hex; return MATC[k]||(MATC[k]=mkStd(hex,{})); }
+  return mkStd(hex,o);
+}
 function PH(hex,o){           // Phong（ツヤ用）
   o=o||{};
-  const m=new THREE.MeshPhongMaterial({color:hex, shininess:o.sh!=null?o.sh:80,
-    specular:o.sp!=null?o.sp:0x99aabb});
+  const m=new THREE.MeshStandardMaterial({color:hex,
+    roughness:o.rough!=null?o.rough:0.18, metalness:o.metal!=null?o.metal:0.0});
+  m.envMapIntensity=1.25;
   if(o.e!=null){ m.emissive=new THREE.Color(o.e); m.emissiveIntensity=o.ei!=null?o.ei:1; }
   if(o.tr){ m.transparent=true; m.opacity=o.op!=null?o.op:.5; }
   if(o.side) m.side=o.side;
@@ -854,7 +909,7 @@ function PH(hex,o){           // Phong（ツヤ用）
 function neonMat(hex){        // 夜に発光するアクセント素材
   const k='N'+hex;
   if(MATC[k]) return MATC[k];
-  const m=new THREE.MeshLambertMaterial({color:hex});
+  const m=new THREE.MeshStandardMaterial({color:hex, roughness:0.45, metalness:0.0});
   m.emissive=new THREE.Color(hex); m.emissiveIntensity=0;
   GLOW.neon.push(m);
   return MATC[k]=m;
@@ -862,7 +917,7 @@ function neonMat(hex){        // 夜に発光するアクセント素材
 let windowMat;
 function getWindowMat(){
   if(windowMat) return windowMat;
-  windowMat=new THREE.MeshLambertMaterial({color:0xfff4d8});
+  windowMat=new THREE.MeshStandardMaterial({color:0xfff4d8, roughness:0.4});
   windowMat.emissive=new THREE.Color(0xffc97a); windowMat.emissiveIntensity=0;
   GLOW.window=windowMat;
   return windowMat;
@@ -969,8 +1024,8 @@ const LAND=LANDS.map((L,i)=>{
 function buildIsland(){
   const g=grp();
   // 砂浜 → 芝生の二層
-  g.add(mesh(G('circ',127,72), M(0xeed9a8), 0,0.0,0));
-  const grass=mesh(G('circ',114,72), M(0x74c468), 0,0.05,0);
+  g.add(mesh(G('circ',127,72), M(0xf2e6cf,{map:sandT(),rough:0.98,sat:false}), 0,0.0,0));
+  const grass=mesh(G('circ',114,72), M(0xeaf0dd,{map:grassT(),rough:1,sat:false}), 0,0.05,0);
   grass.rotation.x=-Math.PI/2; g.children[0].rotation.x=-Math.PI/2;
   g.add(grass);
   // 崖と岩の底
@@ -1007,14 +1062,15 @@ function buildIsland(){
 
 function buildPaths(){
   const g=grp();
-  const cream=M(0xf3e3c2), trim=M(0xd9b98c);
+  const pvm=(rx,ry)=>M(0xeadcbe,{map:pavT(rx,ry),rough:0.92,sat:false});
+  const cream=pvm(18,18), trim=M(0xcfae84,{rough:0.95});
   const flat=m=>{ m.rotation.x=-Math.PI/2; return m; };
   // メインストリート
-  g.add(flat(mesh(G('plane',15,66), cream, 0,0.14,65)));
+  g.add(flat(mesh(G('plane',15,66), pvm(6,26), 0,0.14,65)));
   g.add(flat(mesh(G('plane',16.6,66), trim, 0,0.12,65)));
   // 中央プラザ＆ハブリング
-  g.add(flat(mesh(G('circ',20,48), cream, 0,0.13,26)));
-  g.add(flat(mesh(G('ring',26,33,64), cream, 0,0.13,0)));
+  g.add(flat(mesh(G('circ',20,48), pvm(16,16), 0,0.13,26)));
+  g.add(flat(mesh(G('ring',26,33,64), pvm(26,26), 0,0.13,0)));
   g.add(flat(mesh(G('ring',25.2,33.8,64), trim, 0,0.115,0)));
   // プラザの中心モザイク
   g.add(flat(mesh(G('circ',6.5,32), M(0xefc36a), 0,0.16,26)));
@@ -1035,7 +1091,10 @@ function buildPaths(){
 
 function buildMoat(){
   const g=grp(0,0,CASTLE_Z);
-  const water=mesh(G('ring',15,22.5,56), PH(0x44b9ea,{sh:140,sp:0xdff4ff,tr:true,op:.92}), 0,0.12,0);
+  const waterM=new THREE.MeshStandardMaterial({color:0x2e7da8, roughness:0.05, metalness:0.0,
+    transparent:true, opacity:.94});
+  waterM.envMapIntensity=1.6;
+  const water=mesh(G('ring',15,22.5,56), waterM, 0,0.12,0);
   water.rotation.x=-Math.PI/2;
   g.add(water);
   // きらめき
@@ -1183,10 +1242,10 @@ function buildEntrance(){
   });
   g.add(mesh(G('box',19.5,1.1,1.4), M(0xfdf3e3), 0,8.2,0));
   g.add(mesh(G('box',19.5,0.35,1.5), gold, 0,8.9,0));
-  const sign=makeLabel('🎪 JUKEN GAME PARK', {bg:'rgba(63,49,104,.96)', fg:'#ffe9a8', border:'#ffd166', fs:50, worldH:3});
+  const sign=makeLabel('🎪 JUKEN GAME', {bg:'rgba(63,49,104,.96)', fg:'#ffe9a8', border:'#ffd166', fs:50, worldH:3});
   sign.position.set(0,11.3,0);
   g.add(sign);
-  pickable(g,{type:'fun', msg:'ようこそ、JUKEN GAME PARK へ！🎪'});
+  pickable(g,{type:'fun', msg:'ようこそ、JUKEN GAME へ！この島ぜんぶが遊園地🎪'});
   WORLD.add(g);
 
   // 到着バルーン（ゲスト搬入口…という設定）
@@ -1939,7 +1998,7 @@ function buildTrees(){
   const n=pos.length;
   const trunkM=M(0x8a5a3e);
   const trunks=new THREE.InstancedMesh(G('cyl',0.26,0.4,2.4,7), trunkM, n);
-  const crownM=new THREE.MeshLambertMaterial({color:0xffffff});
+  const crownM=new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, metalness:0, map:leafT()});
   const crowns=new THREE.InstancedMesh(G('sph',1,10,8), crownM, n);
   const d=new THREE.Object3D(), col=new THREE.Color();
   const greens=[0x4fae5f,0x5fbf63,0x6fc96b,0x57b377,0x49a868];
@@ -2191,7 +2250,7 @@ function buildBlimp(){
   g.add(mesh(G('box',1.6,1.2,0.16), M(0xf2566e), -4.6,0.7,0));
   g.add(mesh(G('box',1.6,0.16,1.6), M(0xf2566e), -4.6,0,0));
   g.add(mesh(G('box',1.7,0.6,0.9), M(0xb98a5e), 0.4,-2.0,0));
-  const banner=makeLabel('🎮 JUKEN GAME PARK', {fs:42, worldH:2.1, border:'#e2588f'});
+  const banner=makeLabel('🎮 JUKEN GAME', {fs:42, worldH:2.1, border:'#e2588f'});
   banner.position.set(0,-3.8,0);
   g.add(banner);
   WORLD.add(g);
@@ -2500,30 +2559,532 @@ function buildSearchlights(){
 }
 
 /* =========================================================
-   10. カメラ / 指操作（オービット・ピンチ・パン・慣性）
+   9.5 質感テクスチャ ＆ IBL（空をそのまま環境光に）
    ========================================================= */
-const CAM={ az:0, polar:1.02, dist:96, target:new THREE.Vector3(0,6,10), vAz:0, vPol:0, tween:null };
+function tileTex(w,h,draw,rx,ry){
+  const t=canvasTex(w,h,draw);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rx,ry);
+  if(renderer) t.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+let _grassT=null,_sandT=null,_leafT=null;
+function grassT(){
+  return _grassT||(_grassT=tileTex(256,256,(c,w,h)=>{
+    c.fillStyle='#6e9a55'; c.fillRect(0,0,w,h);
+    for(let i=0;i<2800;i++){
+      const g=84+(Math.random()*72|0), r=(g*0.62)|0, b=52+(Math.random()*30|0);
+      c.fillStyle='rgb('+r+','+g+','+b+')';
+      c.fillRect(Math.random()*w, Math.random()*h, 2, 2+Math.random()*3);
+    }
+    for(let i=0;i<320;i++){
+      c.fillStyle='rgba(38,60,30,'+(0.12+Math.random()*0.2)+')';
+      c.fillRect(Math.random()*w, Math.random()*h, 3, 1.5);
+    }
+  },26,26));
+}
+function sandT(){
+  return _sandT||(_sandT=tileTex(256,256,(c,w,h)=>{
+    c.fillStyle='#d8c293'; c.fillRect(0,0,w,h);
+    for(let i=0;i<2200;i++){
+      const v=190+(Math.random()*50|0);
+      c.fillStyle='rgba('+v+','+(v-22)+','+(v-62)+','+(0.3+Math.random()*0.5)+')';
+      c.fillRect(Math.random()*w, Math.random()*h, 1.6, 1.6);
+    }
+  },18,18));
+}
+function pavT(rx,ry){
+  return tileTex(256,256,(c,w,h)=>{
+    const ts=32;
+    for(let y=0;y<h;y+=ts){
+      for(let x=0;x<w;x+=ts){
+        const v=205+(Math.random()*34|0);
+        c.fillStyle='rgb('+v+','+(v-14)+','+(v-42)+')';
+        c.fillRect(x,y,ts,ts);
+        c.fillStyle='rgba(120,100,72,.55)';
+        c.fillRect(x,y,ts,1.6); c.fillRect(x,y,1.6,ts);
+      }
+    }
+    for(let i=0;i<900;i++){
+      c.fillStyle='rgba(110,92,66,'+(0.05+Math.random()*0.12)+')';
+      c.fillRect(Math.random()*w, Math.random()*h, 2.2, 2.2);
+    }
+  },rx,ry);
+}
+function leafT(){
+  return _leafT||(_leafT=tileTex(128,128,(c,w,h)=>{
+    c.fillStyle='#4c7c3e'; c.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){
+      const g=96+(Math.random()*90|0);
+      c.fillStyle='rgba('+((g*0.55)|0)+','+g+','+((g*0.45)|0)+','+(0.4+Math.random()*0.6)+')';
+      c.beginPath();
+      c.arc(Math.random()*w, Math.random()*h, 1.5+Math.random()*2.6, 0, 6.3);
+      c.fill();
+    }
+  },3,3));
+}
 
+let pmrem=null, envScene=null, envRT=null, lastEnvH=-99, lastEnvMs=0;
+function initEnv(){
+  if(!renderer || !THREE.PMREMGenerator) return;
+  try{
+    pmrem=new THREE.PMREMGenerator(renderer);
+    envScene=new THREE.Scene();
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(450,24,14), skyMat));
+    updateEnv();
+  }catch(err){ pmrem=null; }
+}
+function updateEnv(){
+  if(!pmrem) return;
+  const rt=pmrem.fromScene(envScene, 0.04);
+  if(envRT) envRT.dispose();
+  envRT=rt;
+  scene.environment=rt.texture;
+  lastEnvH=state.simHour;
+  lastEnvMs=performance.now();
+}
+function maybeUpdateEnv(){
+  if(!pmrem) return;
+  let d=Math.abs(state.simHour-lastEnvH);
+  d=Math.min(d, 24-d);
+  if(d>0.4 && performance.now()-lastEnvMs>800) updateEnv();
+}
+
+/* =========================================================
+   9.7 階層と物語のディテール（モノレール/テラス/世界樹/滝/小物）
+   ========================================================= */
+let _lantM=null;
+function lanternMat(){            // 夜にともる「わかったの実」素材
+  if(_lantM) return _lantM;
+  _lantM=new THREE.MeshStandardMaterial({color:0xfff1cf, roughness:0.5});
+  _lantM.emissive=new THREE.Color(0xffc97a);
+  _lantM.emissiveIntensity=0;
+  GLOW.faces.push(_lantM);
+  return _lantM;
+}
+
+/* ---- 空中モノレール「ひらめき号」（高さ13mの第2階層） ---- */
+function buildMonorail(){
+  const g=grp();
+  const R=36, H=13;
+  const beam=mesh(new THREE.TorusGeometry(R,0.26,8,96), M(0xc9cdd6,{rough:.6,metal:.25}), 0,H,0);
+  beam.rotation.x=Math.PI/2; g.add(beam);
+  const rail=mesh(new THREE.TorusGeometry(R,0.07,6,96), M(0x4a5160,{rough:.4,metal:.5}), 0,H+0.3,0);
+  rail.rotation.x=Math.PI/2; g.add(rail);
+  const n=15;
+  const pyl=new THREE.InstancedMesh(G('cyl',0.34,0.5,H,8), M(0xb9bec9,{rough:.7}), n);
+  const d=new THREE.Object3D();
+  for(let i=0;i<n;i++){
+    const a=i/n*TAU;
+    d.position.set(Math.sin(a)*R, H/2, Math.cos(a)*R);
+    d.rotation.set(0,0,0); d.scale.set(1,1,1);
+    d.updateMatrix(); pyl.setMatrixAt(i,d.matrix);
+  }
+  pyl.instanceMatrix.needsUpdate=true;
+  g.add(pyl);
+  // 3両編成 × 2本
+  const bodyM=M(0xf4f6fa,{rough:.35,metal:.1});
+  const skirtM=neonMat(0x57c7e8);
+  const cars=[];
+  for(let t=0;t<2;t++){
+    for(let c=0;c<3;c++){
+      const car=grp();
+      car.add(mesh(G('box',3.1,1.25,1.5), bodyM, 0,0,0));
+      car.add(mesh(G('box',3.2,0.34,1.56), skirtM, 0,-0.62,0));
+      car.add(mesh(G('box',2.5,0.5,1.58), getWindowMat(), 0,0.18,0));
+      car.add(mesh(G('box',1.0,0.16,1.2), M(0x9aa2b0,{rough:.5}), 0,0.78,0));
+      g.add(car);
+      cars.push({m:car, off:t*Math.PI + c*0.105});
+    }
+  }
+  let ang=0.4;
+  ANIM.push({fn:(dt)=>{
+    ang+=dt*0.12;
+    for(let i=0;i<cars.length;i++){
+      const a=ang+cars[i].off;
+      cars[i].m.position.set(Math.sin(a)*R, H+0.95, Math.cos(a)*R);
+      cars[i].m.rotation.y=a-Math.PI/2;
+    }
+  }});
+  WORLD.add(g);
+}
+
+/* ---- 展望テラス × 2（地上2.3mの第1.5階層） ---- */
+function buildDecks(){
+  const postM=M(0xfdf8ef,{rough:.5});
+  const railM=M(0xfdf8ef,{rough:.5});
+  [-1,1].forEach(sx=>{
+    const g=grp(sx*37.6,0,13.7);
+    g.add(mesh(G('box',9,2.3,9), M(0xd9c7a8,{rough:.9}), 0,1.15,0));
+    g.add(mesh(G('box',9.6,0.22,9.6), M(0xefe2c8,{map:pavT(5,5),rough:.9,sat:false}), 0,2.32,0));
+    for(let k=0;k<4;k++){
+      g.add(mesh(G('box',1.0,0.5,3.6), M(0xd2bf9d,{rough:.92}), -sx*(4.55+k*0.92), 1.78-k*0.5, 0));
+    }
+    // 手すり（階段側はあけておく）
+    g.add(mesh(G('box',9.2,0.1,0.14), railM, 0,3.12, 4.55));
+    g.add(mesh(G('box',9.2,0.1,0.14), railM, 0,3.12,-4.55));
+    g.add(mesh(G('box',0.14,0.1,9.2), railM, sx*4.55,3.12,0));
+    const posts=new THREE.InstancedMesh(G('cyl',0.07,0.07,0.85,6), postM, 13);
+    const d=new THREE.Object3D();
+    let pi=0;
+    for(let i=0;i<5;i++){ const z=-4.55+i*2.275;
+      d.position.set(sx*4.55, 2.75, z); d.updateMatrix(); posts.setMatrixAt(pi++,d.matrix); }
+    for(let i=0;i<4;i++){ const x=-4.55+i*2.6;
+      d.position.set(x,2.75, 4.55); d.updateMatrix(); posts.setMatrixAt(pi++,d.matrix);
+      d.position.set(x,2.75,-4.55); d.updateMatrix(); posts.setMatrixAt(pi++,d.matrix); }
+    posts.instanceMatrix.needsUpdate=true;
+    g.add(posts);
+    // ベンチとランタン
+    g.add(mesh(G('box',0.12,0.55,1.9), M(0x8a6a4a,{rough:.85}), sx*1.95,2.92,-2.2));
+    g.add(mesh(G('box',0.55,0.12,1.9), M(0x8a6a4a,{rough:.85}), sx*1.6,2.62,-2.2));
+    g.add(mesh(G('cyl',0.06,0.09,2.6,6), M(0x4a4f57,{rough:.6,metal:.3}), sx*3.3,3.6,3.3));
+    g.add(mesh(G('box',0.42,0.5,0.42), lanternMat(), sx*3.3,5.05,3.3));
+    // 望遠鏡
+    g.add(mesh(G('cyl',0.1,0.14,0.95,7), M(0x55585f,{rough:.5,metal:.4}), sx*2.5,2.8,2.6));
+    const tube=mesh(G('cyl',0.17,0.12,1.05,8), M(0xd8b24a,{rough:.35,metal:.6}), sx*2.5,3.45,2.6);
+    tube.rotation.z=sx*1.05;
+    g.add(tube);
+    pickable(tube,{type:'fun', msg:'🔭 よく見える！城のてっぺんで知の星が光ってる。'});
+    WORLD.add(g);
+  });
+}
+
+/* ---- 世界樹「マナビーの木」（島のいちばん奥） ---- */
+function buildTreeOfWisdom(){
+  const g=grp(0,0,-95);
+  const trunkM=M(0x6e4f3a,{rough:.95});
+  g.add(mesh(G('cyl',1.6,3.0,16,10), trunkM, 0,8,0));
+  for(let i=0;i<5;i++){
+    const a=i/5*TAU+0.4;
+    const r=mesh(G('cone',1.5,4.6,6), trunkM, Math.sin(a)*2.6, 1.7, Math.cos(a)*2.6);
+    r.rotation.z=Math.sin(a)*0.5;
+    r.rotation.x=-Math.cos(a)*0.5;
+    g.add(r);
+  }
+  const canM=new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, metalness:0, map:leafT()});
+  const blobs=[[0,19,0,7.2],[4.6,17,1.5,4.8],[-4.4,17.5,-1,5.0],[1.5,16.5,-4.6,4.4],[-1.8,16.8,4.4,4.6],[0,22.5,0,4.2]];
+  const can=new THREE.InstancedMesh(G('sph',1,12,9), canM, blobs.length);
+  const d=new THREE.Object3D(), col=new THREE.Color();
+  const gs=[0x4fae5f,0x63c06b,0x57b377,0x6fc96b,0x49a868,0x77cf7a];
+  blobs.forEach((b,i)=>{
+    d.position.set(b[0],b[1],b[2]); d.scale.set(b[3],b[3]*1.05,b[3]); d.rotation.y=srand(0,TAU);
+    d.updateMatrix(); can.setMatrixAt(i,d.matrix);
+    can.setColorAt(i,col.setHex(gs[i]));
+  });
+  can.instanceMatrix.needsUpdate=true;
+  if(can.instanceColor) can.instanceColor.needsUpdate=true;
+  g.add(can);
+  const lm=lanternMat();
+  const ln=26;
+  const lant=new THREE.InstancedMesh(G('sph',0.3,8,6), lm, ln);
+  for(let i=0;i<ln;i++){
+    const b=blobs[i%blobs.length];
+    const a=srand(0,TAU), rr=b[3]*srand(0.8,1.02), ph=srand(-0.5,0.7);
+    d.position.set(b[0]+Math.sin(a)*rr*Math.cos(ph), b[1]+Math.sin(ph)*rr*0.9-0.6, b[2]+Math.cos(a)*rr*Math.cos(ph));
+    d.scale.set(1,1.25,1); d.rotation.set(0,0,0);
+    d.updateMatrix(); lant.setMatrixAt(i,d.matrix);
+  }
+  lant.instanceMatrix.needsUpdate=true;
+  g.add(lant);
+  pickable(g,{type:'fun', msg:'🌳 マナビーの木。「わかった！」の数だけ実が灯るんだって。'});
+  WORLD.add(g);
+}
+
+/* ---- 島のふちから空へ落ちる滝 × 2 ---- */
+let _fallT=null;
+function fallT(){
+  if(_fallT) return _fallT;
+  _fallT=canvasTex(64,256,(c,w,h)=>{
+    for(let i=0;i<40;i++){
+      const x=Math.random()*w, ww=1+Math.random()*2.4;
+      const gr=c.createLinearGradient(0,0,0,h);
+      const a=0.25+Math.random()*0.5;
+      gr.addColorStop(0,'rgba(255,255,255,'+a+')');
+      gr.addColorStop(0.75,'rgba(220,240,255,'+(a*0.8)+')');
+      gr.addColorStop(1,'rgba(220,240,255,0)');
+      c.fillStyle=gr;
+      c.fillRect(x,0,ww,h);
+    }
+  });
+  _fallT.wrapS=_fallT.wrapT=THREE.RepeatWrapping;
+  _fallT.repeat.set(1.4,1.6);
+  return _fallT;
+}
+function buildWaterfalls(){
+  const mat=new THREE.MeshBasicMaterial({map:fallT(), transparent:true, opacity:.8,
+    depthWrite:false, side:THREE.DoubleSide, color:0xdff2ff});
+  [2.25,-1.35].forEach(a=>{
+    const g=grp();
+    g.add(mesh(G('plane',7,42), mat, 0,-20.6,0));
+    const rock=M(0x8d8078,{rough:.95});
+    g.add(mesh(G('box',2.6,1.1,1.6), rock, -2.2,0.45,0.2));
+    g.add(mesh(G('box',2.2,0.9,1.4), rock,  2.0,0.35,-0.1));
+    g.add(mesh(G('box',1.6,0.7,1.2), rock,  0.1,0.30,0.5));
+    const m1=makeGlowSprite([[0,'rgba(255,255,255,.85)'],[1,'rgba(200,235,255,0)']],1);
+    m1.scale.set(9,3.2,1); m1.position.set(0,0.6,0); g.add(m1);
+    const m2=makeGlowSprite([[0,'rgba(255,255,255,.7)'],[1,'rgba(200,235,255,0)']],1);
+    m2.scale.set(7,10,1); m2.position.set(0,-39,0); g.add(m2);
+    const p=P(a,127.4);
+    g.position.set(p.x,0,p.z);
+    g.rotation.y=a;
+    WORLD.add(g);
+  });
+  ANIM.push({fn:(dt)=>{ mat.map.offset.y-=dt*0.55; }});
+}
+
+/* ---- フラッグガーランド（街路のお祭り感） ---- */
+function buildGarlands(){
+  const cols=[0xff8fa3,0xffd166,0x7ad9f0,0x9be88f,0xc9a6ff,0xff9f68];
+  const flagM=new THREE.MeshStandardMaterial({color:0xffffff, roughness:.8, side:THREE.DoubleSide});
+  const spans=[[-8.3,8.3,46],[-8.3,8.3,63],[-8.3,8.3,80],[-6.5,6.5,93.5]];
+  const inst=new THREE.InstancedMesh(G('plane',0.55,0.72), flagM, spans.length*12);
+  const d=new THREE.Object3D(), col=new THREE.Color();
+  const lineM=new THREE.LineBasicMaterial({color:0xfdf6ff, transparent:true, opacity:.55});
+  let idx=0;
+  spans.forEach(sp=>{
+    const pts=[];
+    for(let i=0;i<=24;i++){
+      const t=i/24, x=sp[0]+(sp[1]-sp[0])*t;
+      pts.push(new THREE.Vector3(x, 5.0-4.2*t*(1-t), sp[2]));
+    }
+    WORLD.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineM));
+    for(let i=1;i<=12;i++){
+      const t=i/13, x=sp[0]+(sp[1]-sp[0])*t;
+      d.position.set(x, 5.0-4.2*t*(1-t)-0.42, sp[2]);
+      d.rotation.set(0,0,(i%2?0.09:-0.09));
+      d.scale.set(1,1,1);
+      d.updateMatrix();
+      inst.setMatrixAt(idx, d.matrix);
+      inst.setColorAt(idx, col.setHex(cols[idx%cols.length]));
+      idx++;
+    }
+  });
+  inst.instanceMatrix.needsUpdate=true;
+  if(inst.instanceColor) inst.instanceColor.needsUpdate=true;
+  WORLD.add(inst);
+}
+
+/* ---- ベンチ＆プランター（拡大しても暮らしがある） ---- */
+function buildBenches(){
+  const list=[];
+  for(let z=42; z<=90; z+=8){ list.push([ 6.9,z,-Math.PI/2]); list.push([-6.9,z, Math.PI/2]); }
+  [[-14,18.5],[14,18.5],[-14,33.5],[14,33.5]].forEach(p=>{
+    list.push([p[0], p[1], Math.atan2(-p[0], 26-p[1])]);
+  });
+  const n=list.length;
+  const woodM=M(0x8a6a4a,{rough:.85});
+  const legM=M(0x4a4f57,{rough:.6,metal:.3});
+  const seat=new THREE.InstancedMesh(G('box',1.9,0.12,0.55), woodM, n);
+  const back=new THREE.InstancedMesh(G('box',1.9,0.5,0.09), woodM, n);
+  const legs=new THREE.InstancedMesh(G('box',0.09,0.58,0.5), legM, n*2);
+  const d=new THREE.Object3D();
+  const up=new THREE.Vector3(0,1,0);
+  list.forEach((b,i)=>{
+    const ry=b[2];
+    d.rotation.set(0,ry,0); d.scale.set(1,1,1);
+    d.position.set(b[0],0.62,b[1]); d.updateMatrix(); seat.setMatrixAt(i,d.matrix);
+    const off=new THREE.Vector3(0,0,-0.26).applyAxisAngle(up,ry);
+    d.position.set(b[0]+off.x,0.95,b[1]+off.z); d.updateMatrix(); back.setMatrixAt(i,d.matrix);
+    const lo=new THREE.Vector3(0.75,0,0).applyAxisAngle(up,ry);
+    d.position.set(b[0]+lo.x,0.31,b[1]+lo.z); d.updateMatrix(); legs.setMatrixAt(i*2,d.matrix);
+    d.position.set(b[0]-lo.x,0.31,b[1]-lo.z); d.updateMatrix(); legs.setMatrixAt(i*2+1,d.matrix);
+  });
+  seat.instanceMatrix.needsUpdate=true;
+  back.instanceMatrix.needsUpdate=true;
+  legs.instanceMatrix.needsUpdate=true;
+  WORLD.add(seat,back,legs);
+}
+function buildPlanters(){
+  const list=[];
+  for(let z=46; z<=86; z+=8){ list.push([6.9,z]); list.push([-6.9,z]); }
+  const n=list.length;
+  const pot=new THREE.InstancedMesh(G('cyl',0.46,0.58,0.66,9), M(0xb3683f,{rough:.9}), n);
+  const blo=new THREE.InstancedMesh(G('sph',0.5,8,6), M(0xffffff,{rough:.9}), n);
+  const d=new THREE.Object3D(), col=new THREE.Color();
+  const cs=[0xff7d9c,0xffd166,0xff9f68,0xc9a6ff,0xff5d8f];
+  list.forEach((p,i)=>{
+    d.position.set(p[0],0.33,p[1]); d.scale.set(1,1,1); d.rotation.y=0;
+    d.updateMatrix(); pot.setMatrixAt(i,d.matrix);
+    d.position.set(p[0],0.84,p[1]); d.scale.set(1,0.78,1);
+    d.updateMatrix(); blo.setMatrixAt(i,d.matrix);
+    blo.setColorAt(i,col.setHex(cs[i%cs.length]));
+  });
+  pot.instanceMatrix.needsUpdate=true;
+  blo.instanceMatrix.needsUpdate=true;
+  if(blo.instanceColor) blo.instanceColor.needsUpdate=true;
+  WORLD.add(pot,blo);
+}
+
+/* ---- 桜と花びら（プラザを春に） ---- */
+let _sakT=null;
+function sakuraT(){
+  if(_sakT) return _sakT;
+  _sakT=tileTex(128,128,(c,w,h)=>{
+    c.fillStyle='#e8a7bd'; c.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){
+      const v=200+(Math.random()*55|0);
+      c.fillStyle='rgba('+v+','+(150+(Math.random()*60|0))+','+(175+(Math.random()*55|0))+','+(0.45+Math.random()*0.5)+')';
+      c.beginPath();
+      c.arc(Math.random()*w, Math.random()*h, 1.4+Math.random()*2.4, 0, 6.3);
+      c.fill();
+    }
+  },3,3);
+  return _sakT;
+}
+let _petalT=null;
+function petalSpr(){
+  if(_petalT) return _petalT;
+  _petalT=canvasTex(32,32,(c,w,h)=>{
+    const g=c.createRadialGradient(16,16,1,16,16,15);
+    g.addColorStop(0,'rgba(255,235,243,1)');
+    g.addColorStop(0.7,'rgba(255,200,220,.85)');
+    g.addColorStop(1,'rgba(255,200,220,0)');
+    c.fillStyle=g;
+    c.beginPath(); c.ellipse(16,16,13,9,0.6,0,6.3); c.fill();
+  });
+  return _petalT;
+}
+function buildSakura(){
+  const pos=[[-13,15],[13,15],[-17.5,29],[17.5,29],[-9,39],[9,39]];
+  const n=pos.length;
+  const trunks=new THREE.InstancedMesh(G('cyl',0.24,0.38,2.2,7), M(0x7d5642,{rough:.95}), n);
+  const cm=new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, metalness:0, map:sakuraT()});
+  const crowns=new THREE.InstancedMesh(G('sph',1,10,8), cm, n);
+  const d=new THREE.Object3D(), col=new THREE.Color();
+  const pinks=[0xffc6d9,0xffb3cd,0xffd2e0,0xf7a8c4];
+  pos.forEach((p,i)=>{
+    d.position.set(p[0],1.1,p[1]); d.scale.set(1,1,1); d.rotation.y=srand(0,TAU);
+    d.updateMatrix(); trunks.setMatrixAt(i,d.matrix);
+    const sc=srand(1.7,2.3);
+    d.position.set(p[0],2.0+sc*0.8,p[1]); d.scale.set(sc,sc*0.95,sc);
+    d.updateMatrix(); crowns.setMatrixAt(i,d.matrix);
+    crowns.setColorAt(i,col.setHex(pinks[i%pinks.length]));
+  });
+  trunks.instanceMatrix.needsUpdate=true;
+  crowns.instanceMatrix.needsUpdate=true;
+  if(crowns.instanceColor) crowns.instanceColor.needsUpdate=true;
+  WORLD.add(trunks,crowns);
+  // 舞う花びら
+  const N=130;
+  const geo=new THREE.BufferGeometry();
+  const arr=new Float32Array(N*3), vel=[];
+  for(let i=0;i<N;i++){
+    arr[i*3]=srand(-20,20);
+    arr[i*3+1]=srand(0.5,8);
+    arr[i*3+2]=26+srand(-20,20);
+    vel.push(srand(0.35,0.85));
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(arr,3));
+  const pm=new THREE.PointsMaterial({size:0.5, map:petalSpr(), transparent:true,
+    depthWrite:false, color:0xffd4e2, sizeAttenuation:true});
+  WORLD.add(new THREE.Points(geo,pm));
+  ANIM.push({fn:(dt,t)=>{
+    const a=geo.attributes.position.array;
+    for(let i=0;i<N;i++){
+      a[i*3+1]-=vel[i]*dt;
+      a[i*3]+=Math.sin(t*1.3+i)*dt*0.5;
+      a[i*3+2]+=Math.cos(t*1.1+i*1.7)*dt*0.4;
+      if(a[i*3+1]<0.25){
+        a[i*3+1]=srand(5.5,8.5);
+        a[i*3]=srand(-20,20);
+        a[i*3+2]=26+srand(-20,20);
+      }
+    }
+    geo.attributes.position.needsUpdate=true;
+  }});
+}
+
+/* ---- パークのひみつ（探して読む8つの物語） ---- */
+const STORIES=[
+ {x:2.5,z:23,    t:'願いの星座盤',   d:'プラザの中心では、コインではなく「目標」を心の中で投げ込むのが作法。叶うと夜空に星がひとつ増える——らしい。'},
+ {x:5.5,z:70,    t:'石畳のひみつ',   d:'メインストリートの石畳は、一枚一枚が卒業生の「合格の一歩」。雨上がりにはほんのり金色に光る。'},
+ {x:2.3,z:15.5,  t:'門番のことば',   d:'城には「未来のきみ」が住んでいる。会えるのは、今日の一歩をふみ出した人だけ——城の門番はそう言い残した。'},
+ {a:2.25,r:116,  t:'滝のうた',       d:'島のふちの滝は、忘れかけた記憶を空へ還す歌。「だいじなことはSnapInに書いときな」が係員の口ぐせ。'},
+ {a:-0.62,r:106, t:'渡り鳥の約束',   d:'朝6時にあらわれる渡り鳥は、夜どおしがんばった人の夢を背中に乗せて飛ぶ。見られたら今日はいい日。'},
+ {a:1.42,r:38,   t:'ひらめき号',     d:'頭上をすべるモノレールの名は「ひらめき号」。遠回りに見えて、いつだっていちばん近い道を通る。'},
+ {x:0,z:-79,     t:'マナビーの木',   d:'島を浮かべているのは、地下のクリスタルとこの大樹。「わかった！」の光が実になって、夜にともる。'},
+ {x:-2.5,z:94,   t:'ようこその鐘',   d:'開園からこのかた、ときの塔は一度も止まったことがない。「いま」を刻みつづける——それがこのパークの魔法。'}
+];
+function buildStorySpots(){
+  const pedM=M(0xbfb6a8,{rough:.85});
+  const cryM=PH(0xa8e6ff,{e:0x6fd4ff, ei:.9, tr:true, op:.85});
+  const sprites=[];
+  STORIES.forEach((st,i)=>{
+    const p=(st.a!=null)? P(st.a, st.r) : new THREE.Vector3(st.x,0,st.z);
+    const g=grp(p.x,0,p.z);
+    g.add(mesh(G('cyl',0.34,0.46,0.55,8), pedM, 0,0.28,0));
+    const cry=mesh(G('oct',0.3), cryM, 0,1.05,0);
+    g.add(cry);
+    const glow=makeGlowSprite([[0,'rgba(140,210,255,.9)'],[1,'rgba(140,210,255,0)']],1);
+    glow.scale.set(2.4,2.4,1);
+    glow.position.y=1.05;
+    g.add(glow);
+    sprites.push({c:cry, s:glow, ph:i*0.8});
+    pickable(g,{type:'story', no:i+1, title:st.t, text:st.d});
+    WORLD.add(g);
+  });
+  ANIM.push({fn:(dt,t)=>{
+    for(let i=0;i<sprites.length;i++){
+      const o=sprites[i];
+      o.c.rotation.y+=dt*0.9;
+      o.c.position.y=1.05+Math.sin(t*1.6+o.ph)*0.12;
+      o.s.material.opacity=0.45+Math.sin(t*2+o.ph)*0.25;
+    }
+  }});
+}
+
+/* ---- 📸 ビュースポット（映える構図へひとっ飛び） ---- */
+const VIEWS=[
+ {n:'正門のシンメトリー', p:[0,3.1,96, 0,15,-10]},
+ {n:'ひらめき号と城',     p:[Math.sin(0.85)*52,16,Math.cos(0.85)*52, 0,13,-10]},
+ {n:'そらに落ちる滝',     p:[Math.sin(2.25)*150,2,Math.cos(2.25)*150, Math.sin(2.25)*124,-8,Math.cos(2.25)*124]},
+ {n:'マナビーの木',       p:[24,7,-64, 0,16,-95]},
+ {n:'展望テラスから',     p:[37.6,4.1,13.7, 0,13,-10]}
+];
+let viewIdx=-1;
+function nextView(){
+  viewIdx=(viewIdx+1)%VIEWS.length;
+  const v=VIEWS[viewIdx];
+  flyTo(poseLookAt(v.p[0],v.p[1],v.p[2], v.p[3],v.p[4],v.p[5]), 1.9);
+  setChip(-1);
+  toast('📸 '+v.n);
+}
+
+/* =========================================================
+   10. 自由視点カメラ（ドローン散歩：スティック移動＋見回し）
+   ========================================================= */
+const CAM={
+  pos:new THREE.Vector3(0,175,335), yaw:0, pitch:-0.46,
+  joy:{x:0,y:0}, alt:0, lvx:0, lvy:0, tween:null
+};
+const _fwd=new THREE.Vector3();
+function camForward(out){
+  const cp=Math.cos(CAM.pitch);
+  out.set(-Math.sin(CAM.yaw)*cp, Math.sin(CAM.pitch), -Math.cos(CAM.yaw)*cp);
+  return out;
+}
 function setCam(){
-  const sp=Math.sin(CAM.polar), cy=Math.cos(CAM.polar);
-  camera.position.set(
-    CAM.target.x+Math.sin(CAM.az)*sp*CAM.dist,
-    CAM.target.y+cy*CAM.dist,
-    CAM.target.z+Math.cos(CAM.az)*sp*CAM.dist);
-  camera.lookAt(CAM.target);
+  camera.position.copy(CAM.pos);
+  camera.rotation.order='YXZ';
+  camera.rotation.set(CAM.pitch, CAM.yaw, 0);
 }
 function clampCam(){
-  CAM.polar=Math.min(1.46, Math.max(0.22, CAM.polar));
-  CAM.dist=Math.min(300, Math.max(16, CAM.dist));
-  const r=Math.hypot(CAM.target.x, CAM.target.z);
-  if(r>120){ CAM.target.x*=120/r; CAM.target.z*=120/r; }
-  CAM.target.y=Math.min(40, Math.max(0, CAM.target.y));
+  CAM.pitch=Math.max(-1.38, Math.min(1.38, CAM.pitch));
+  const r=Math.hypot(CAM.pos.x, CAM.pos.z);
+  if(r>430){ const k=430/r; CAM.pos.x*=k; CAM.pos.z*=k; }
+  CAM.pos.y=Math.min(320, Math.max(-70, CAM.pos.y));
+  if(r<128 && CAM.pos.y<1.7) CAM.pos.y=1.7;   // 地面より下にはめり込まない
+}
+function poseLookAt(px,py,pz, tx,ty,tz){
+  const dx=tx-px, dy=ty-py, dz=tz-pz;
+  const l=Math.hypot(dx,dy,dz)||1;
+  return {x:px, y:py, z:pz, pitch:Math.asin(dy/l), yaw:Math.atan2(-dx,-dz)};
 }
 function flyTo(to, dur){
-  CAM.vAz=0; CAM.vPol=0;
-  CAM.tween={ t:0, dur:dur||1.15,
-    from:{az:CAM.az, polar:CAM.polar, dist:CAM.dist, tx:CAM.target.x, ty:CAM.target.y, tz:CAM.target.z},
-    to:to };
+  CAM.lvx=0; CAM.lvy=0;
+  CAM.tween={t:0, dur:dur||1.6,
+    from:{x:CAM.pos.x, y:CAM.pos.y, z:CAM.pos.z, yaw:CAM.yaw, pitch:CAM.pitch},
+    to:to};
 }
 function tweenCam(dt){
   const tw=CAM.tween;
@@ -2532,22 +3093,43 @@ function tweenCam(dt){
   let u=Math.min(1, tw.t/tw.dur);
   u=u<0.5? 4*u*u*u : 1-Math.pow(-2*u+2,3)/2;
   const f=tw.from, o=tw.to;
-  let da=((o.az-f.az+Math.PI*3)%TAU)-Math.PI;   // 近いまわりで
-  CAM.az=f.az+da*u;
-  CAM.polar=f.polar+(o.polar-f.polar)*u;
-  CAM.dist=f.dist+(o.dist-f.dist)*u;
-  CAM.target.set(f.tx+(o.tx-f.tx)*u, f.ty+(o.ty-f.ty)*u, f.tz+(o.tz-f.tz)*u);
+  let dy=((o.yaw-f.yaw+Math.PI*3)%TAU)-Math.PI;
+  CAM.yaw=f.yaw+dy*u;
+  CAM.pitch=f.pitch+(o.pitch-f.pitch)*u;
+  CAM.pos.set(f.x+(o.x-f.x)*u, f.y+(o.y-f.y)*u, f.z+(o.z-f.z)*u);
   if(u>=1) CAM.tween=null;
 }
+function updateCam(dt){
+  // スティック移動（地上＝散歩、上空＝飛行：高いほど速い）
+  const spd=7+Math.max(0,CAM.pos.y)*0.5;
+  if(CAM.joy.x||CAM.joy.y){
+    CAM.tween=null;
+    const sy=Math.sin(CAM.yaw), cy=Math.cos(CAM.yaw);
+    CAM.pos.x+=(-sy*CAM.joy.y + cy*CAM.joy.x)*spd*dt;
+    CAM.pos.z+=(-cy*CAM.joy.y - sy*CAM.joy.x)*spd*dt;
+  }
+  if(CAM.alt){
+    CAM.tween=null;
+    CAM.pos.y+=CAM.alt*(6+Math.max(0,CAM.pos.y)*0.32)*dt;
+  }
+  // 見回しの慣性
+  if(PTRS.size===0 && (CAM.lvx||CAM.lvy)){
+    CAM.yaw+=CAM.lvx; CAM.pitch+=CAM.lvy;
+    CAM.lvx*=0.88; CAM.lvy*=0.86;
+    if(Math.abs(CAM.lvx)<0.00004) CAM.lvx=0;
+    if(Math.abs(CAM.lvy)<0.00004) CAM.lvy=0;
+  }
+  tweenCam(dt);
+  clampCam();
+}
 
+/* 指操作：1本＝見回し / 2本ピンチ＝前後フライト＋ひねり旋回 */
 const PTRS=new Map();
 let tapInfo=null, pinchPrev=null;
-
 function onDown(e){
-  if(e.target!==renderer.domElement) return;
   try{ renderer.domElement.setPointerCapture(e.pointerId); }catch(err){}
   PTRS.set(e.pointerId, {x:e.clientX, y:e.clientY});
-  CAM.tween=null; CAM.vAz=0; CAM.vPol=0;
+  CAM.tween=null; CAM.lvx=0; CAM.lvy=0;
   $('hint').classList.remove('show');
   if(PTRS.size===1){
     tapInfo={x:e.clientX, y:e.clientY, t:performance.now(), moved:0};
@@ -2555,8 +3137,7 @@ function onDown(e){
     tapInfo=null;
     const a=[...PTRS.values()];
     pinchPrev={ d:Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y),
-      ang:Math.atan2(a[1].y-a[0].y, a[1].x-a[0].x),
-      mx:(a[0].x+a[1].x)/2, my:(a[0].y+a[1].y)/2 };
+      ang:Math.atan2(a[1].y-a[0].y, a[1].x-a[0].x) };
   }
 }
 function onMove(e){
@@ -2566,27 +3147,23 @@ function onMove(e){
   p.x=e.clientX; p.y=e.clientY;
   if(PTRS.size===1){
     if(tapInfo) tapInfo.moved+=Math.abs(dx)+Math.abs(dy);
-    const k=0.0052;
-    CAM.az-=dx*k;
-    CAM.polar-=dy*k;
-    CAM.vAz=-dx*k; CAM.vPol=-dy*k;
+    const k=0.0042;
+    CAM.yaw-=dx*k;
+    CAM.pitch-=dy*k;
+    CAM.lvx=-dx*k; CAM.lvy=-dy*k;
     clampCam();
   } else if(PTRS.size===2 && pinchPrev){
     const a=[...PTRS.values()];
     const d=Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y);
     const ang=Math.atan2(a[1].y-a[0].y, a[1].x-a[0].x);
-    const mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
-    CAM.dist*=pinchPrev.d/Math.max(20,d);
     let dAng=ang-pinchPrev.ang;
     if(dAng>Math.PI) dAng-=TAU;
     if(dAng<-Math.PI) dAng+=TAU;
-    CAM.az+=dAng;
-    const pk=0.0016*CAM.dist;
-    const dxm=mx-pinchPrev.mx, dym=my-pinchPrev.my;
-    const ca=Math.cos(CAM.az), sa=Math.sin(CAM.az);
-    CAM.target.x+=(-ca*dxm - sa*dym)*pk;
-    CAM.target.z+=( sa*dxm - ca*dym)*pk;
-    pinchPrev={d:d, ang:ang, mx:mx, my:my};
+    CAM.yaw+=dAng;
+    const fly=(d-pinchPrev.d)*(0.045+Math.max(0,CAM.pos.y)*0.0011);
+    camForward(_fwd);
+    CAM.pos.addScaledVector(_fwd, fly);
+    pinchPrev.d=d; pinchPrev.ang=ang;
     clampCam();
   }
 }
@@ -2600,6 +3177,17 @@ function onUp(e){
     tapInfo=null;
   }
 }
+
+/* 移動スティック＋高度ボタン */
+let JOYPID=null;
+function joySet(cx,cy,x,y){
+  const R=44;
+  let vx=(x-cx)/R, vy=(y-cy)/R;
+  const l=Math.hypot(vx,vy);
+  if(l>1){ vx/=l; vy/=l; }
+  CAM.joy.x=vx; CAM.joy.y=-vy;
+  $('joyNub').style.transform='translate('+(vx*R*0.6)+'px,'+(vy*R*0.6)+'px)';
+}
 function attachControls(){
   const el=renderer.domElement;
   el.style.touchAction='none';
@@ -2610,9 +3198,38 @@ function attachControls(){
   el.addEventListener('wheel', e=>{
     e.preventDefault();
     CAM.tween=null;
-    CAM.dist*=1+e.deltaY*0.001;
+    camForward(_fwd);
+    CAM.pos.addScaledVector(_fwd, -e.deltaY*(0.05+Math.max(0,CAM.pos.y)*0.0012));
     clampCam();
   }, {passive:false});
+
+  const joy=$('joy');
+  joy.style.touchAction='none';
+  joy.addEventListener('pointerdown', e=>{
+    e.preventDefault(); e.stopPropagation();
+    JOYPID=e.pointerId;
+    try{ joy.setPointerCapture(e.pointerId); }catch(err){}
+    const r=joy.getBoundingClientRect();
+    joy._cx=r.left+r.width/2; joy._cy=r.top+r.height/2;
+    joySet(joy._cx, joy._cy, e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointermove', e=>{
+    if(e.pointerId!==JOYPID) return;
+    joySet(joy._cx, joy._cy, e.clientX, e.clientY);
+  });
+  const joyEnd=e=>{
+    if(e.pointerId!==JOYPID) return;
+    JOYPID=null; CAM.joy.x=0; CAM.joy.y=0;
+    $('joyNub').style.transform='translate(0,0)';
+  };
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  [['upBtn',1],['dnBtn',-1]].forEach(b=>{
+    const btn=$(b[0]);
+    btn.style.touchAction='none';
+    btn.addEventListener('pointerdown', e=>{ e.preventDefault(); CAM.alt=b[1]; });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev, ()=>{ CAM.alt=0; }));
+  });
 }
 
 /* =========================================================
@@ -2634,6 +3251,7 @@ function handleTap(x,y){
   if(ref.type==='app') showCard(ref);
   else if(ref.type==='land'){ hideCard(); gotoLand(ref.idx); }
   else if(ref.type==='castle') showCastleCard();
+  else if(ref.type==='story') showStoryCard(ref);
   else if(ref.type==='fun'){ hideCard(); toast(ref.msgFn? ref.msgFn() : ref.msg); }
 }
 
@@ -2655,8 +3273,19 @@ function showCastleCard(){
   $('cLand').style.background='#7c6fd0';
   $('cTitle').textContent='JUKEN GAME 城';
   $('cCount').textContent='';
-  $('cDesc').textContent='11のランドに'+APP_COUNT+'個の学びアトラクション。空に浮かぶ島のパークへようこそ！';
+  $('cDesc').textContent='空に浮かぶ学びの王国、その名もJUKEN GAME。11のランドに'+APP_COUNT+'個のアトラクション。島を浮かべているのは、みんなの「わかった！」の光——という言い伝えがある。';
   $('cGo').textContent='🎆 祝砲をあげる';
+  $('card').classList.add('show');
+}
+function showStoryCard(ref){
+  cardCur={type:'story'};
+  $('cIcon').textContent='✨';
+  $('cLand').textContent='📖 パークのひみつ '+ref.no+'／'+STORIES.length;
+  $('cLand').style.background='#8d79d8';
+  $('cTitle').textContent=ref.title;
+  $('cCount').textContent='';
+  $('cDesc').textContent=ref.text;
+  $('cGo').textContent='なるほど！ ✨';
   $('card').classList.add('show');
 }
 function hideCard(){
@@ -2665,12 +3294,14 @@ function hideCard(){
 }
 function gotoLand(i){
   const L=LAND[i];
-  flyTo({az:L.angle, polar:0.98, dist:54, tx:L.center.x*0.85, ty:4, tz:L.center.z*0.85});
+  const p=P(L.angle, 99);
+  flyTo(poseLookAt(p.x, 12, p.z, L.center.x, 4, L.center.z), 1.7);
   setChip(i);
   toast(L.data.icon+' '+L.data.name);
 }
 function gotoOverview(){
-  flyTo({az:CAM.az, polar:1.02, dist:130, tx:0, ty:6, tz:8});
+  const az=Math.atan2(CAM.pos.x, CAM.pos.z)||0;
+  flyTo(poseLookAt(Math.sin(az)*215, 150, Math.cos(az)*215, 0, 2, 0), 1.9);
   setChip(-1);
 }
 
@@ -2688,6 +3319,7 @@ function buildChips(){
     return b;
   };
   CHIP_ALL=mk('<span class="e">🗺️</span>ぜんたい', ()=>{ playPop(); hideCard(); gotoOverview(); });
+  mk('<span class="e">📸</span>スポット', ()=>{ playPop(); hideCard(); nextView(); });
   LAND.forEach(L=>{
     const b=mk('<span class="e">'+L.data.icon+'</span>'+L.data.short, ()=>{ playPop(); hideCard(); gotoLand(L.idx); });
     b.style.setProperty('--c', hexCss(L.colHex));
@@ -2732,7 +3364,7 @@ function enterPhoto(){ state.photo=true; hideCard(); document.body.classList.add
 function exitPhoto(){ state.photo=false; document.body.classList.remove('photo'); toast('おかえりなさい📷'); }
 
 function doShare(){
-  const data={ title:'JUKEN GAME PARK',
+  const data={ title:'JUKEN GAME',
     text:'空に浮かぶ学びのテーマパーク🎪 受験クイズ＆教養ゲームで遊ぼう！',
     url:location.href };
   if(navigator.share){ navigator.share(data).catch(()=>{}); }
@@ -2745,6 +3377,7 @@ function wireUI(){
   $('cardClose').addEventListener('click', ()=>{ playPop(); hideCard(); });
   $('cGo').addEventListener('click', ()=>{
     if(!cardCur) return;
+    if(cardCur.type==='story'){ playPop(); hideCard(); return; }
     if(cardCur.type==='castle'){
       playPop(); fwSalute(); toast('🎆 ドーン！おめでとう！');
       hideCard();
@@ -2808,18 +3441,48 @@ function loop(){
   elapsed+=dt;
   for(let i=0;i<ANIM.length;i++) ANIM[i].fn(dt, elapsed);
   applyTime(dt);
-  if(PTRS.size===0 && !CAM.tween && (CAM.vAz||CAM.vPol)){
-    CAM.az+=CAM.vAz;
-    CAM.polar+=CAM.vPol;
-    CAM.vAz*=0.92; CAM.vPol*=0.9;
-    if(Math.abs(CAM.vAz)<0.00002) CAM.vAz=0;
-    if(Math.abs(CAM.vPol)<0.00002) CAM.vPol=0;
-    clampCam();
-  }
-  tweenCam(dt);
+  updateCam(dt);
   setCam();
   if((frameC++ & 1)===0) fadeLabels();
-  renderer.render(scene, camera);
+  if(USE_POST) composer.render();
+  else renderer.render(scene, camera);
+}
+
+let composer=null, bloomPass=null, fxaaPass=null, USE_POST=false;
+function setFXAA(){
+  if(!fxaaPass) return;
+  const pr=renderer.getPixelRatio();
+  fxaaPass.material.uniforms['resolution'].value.set(1/(innerWidth*pr), 1/(innerHeight*pr));
+}
+function initPost(){
+  try{
+    if(!(THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass && THREE.FXAAShader)) return;
+    composer=new THREE.EffectComposer(renderer);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.45, 0.6, 0.72);
+    composer.addPass(bloomPass);
+    if(THREE.GammaCorrectionShader) composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+    fxaaPass=new THREE.ShaderPass(THREE.FXAAShader);
+    composer.addPass(fxaaPass);
+    setFXAA();
+    composer.setSize(innerWidth, innerHeight);
+    USE_POST=true;
+  }catch(err){ USE_POST=false; }
+}
+function enableShadows(){
+  WORLD.traverse(o=>{
+    if(!(o.isMesh||o.isInstancedMesh)) return;
+    const m=o.material;
+    if(!m || m.transparent || m.isShaderMaterial || m.blending===THREE.AdditiveBlending){
+      o.castShadow=false; o.receiveShadow=false;
+      return;
+    }
+    const t=o.geometry && o.geometry.type;
+    const flatG=(t==='CircleGeometry'||t==='RingGeometry'||t==='PlaneGeometry');
+    o.castShadow=!flatG;
+    o.receiveShadow=true;
+  });
 }
 
 function resize(){
@@ -2827,6 +3490,7 @@ function resize(){
   camera.aspect=w/h;
   camera.updateProjectionMatrix();
   renderer.setSize(w,h);
+  if(composer){ composer.setSize(w,h); setFXAA(); }
 }
 
 function buildFallback(){
@@ -2856,7 +3520,10 @@ function buildAll(){
     buildGuests(); buildParade(); buildClouds(); buildBlimp(); buildIslets();
     buildBirds(); buildMist(); buildFireworks(); buildAmbBalloons();
     buildShooting(); buildSearchlights();
+    buildMonorail(); buildDecks(); buildTreeOfWisdom(); buildWaterfalls();
+    buildGarlands(); buildBenches(); buildPlanters(); buildSakura(); buildStorySpots();
     buildChips(); wireUI();
+    enableShadows(); initPost();
   }catch(err){
     console.error('build error', err);
     buildFallback();
@@ -2866,12 +3533,18 @@ function buildAll(){
   COLKEYS.forEach(k=>CUR[k].copy(TGT[k]));
   NUMKEYS.forEach(k=>{ CUR[k]=TGT[k]; });
   applyTime(0.02);
+  updateEnv();
   resize();
+  const street=poseLookAt(0, 4.5, 88, 0, 15, CASTLE_Z);
   if(!isReduced){
-    CAM.az=0.5; CAM.polar=0.6; CAM.dist=250; CAM.target.set(0,12,0);
+    CAM.pos.set(0,175,335); CAM.yaw=0; CAM.pitch=-0.46;
     setCam();
-    flyTo({az:0, polar:1.02, dist:96, tx:0, ty:6, tz:10}, 2.8);
-  } else setCam();
+    flyTo(street, 3.6);
+  } else {
+    CAM.pos.set(street.x, street.y, street.z);
+    CAM.yaw=street.yaw; CAM.pitch=street.pitch;
+    setCam();
+  }
   clock3=new THREE.Clock();
   $('load').classList.add('hide');
   state.started=true;
@@ -2890,7 +3563,25 @@ function boot(){
   let ok=false;
   try{ ok=initGL(); }catch(err){ ok=false; }
   if(!ok){ buildFallback(); return; }
-  initLights(); initSky(); initStars(); initAurora();
+  initLights(); initSky(); initStars(); initAurora(); initEnv();
+  // フィルムグレイン
+  (function(){
+    const cv=document.createElement('canvas');
+    cv.width=cv.height=128;
+    const c=cv.getContext('2d');
+    const im=c.createImageData(128,128);
+    for(let i=0;i<im.data.length;i+=4){
+      const v=128+((Math.random()*90-45)|0);
+      im.data[i]=im.data[i+1]=im.data[i+2]=v;
+      im.data[i+3]=255;
+    }
+    c.putImageData(im,0,0);
+    const g=$('grain');
+    g.style.backgroundImage='url('+cv.toDataURL()+')';
+    setInterval(()=>{
+      g.style.backgroundPosition=((Math.random()*128)|0)+'px '+((Math.random()*128)|0)+'px';
+    }, 120);
+  })();
   state.simHour=ph;
   attachControls();
   window.addEventListener('resize', resize);
@@ -2908,3 +3599,4 @@ boot();
 </script>
 </body>
 </html>
+わ
